@@ -1,0 +1,53 @@
+plugins {
+	id 'java'
+}
+
+repositories {
+	maven {
+		url = 'https://repo.runelite.net'
+		content {
+			includeGroupByRegex("net\\.runelite.*")
+		}
+	}
+	mavenCentral()
+}
+
+// Always track the live client: the game updates weekly and old clients stop connecting.
+def runeLiteVersion = 'latest.release'
+
+dependencies {
+	compileOnly group: 'net.runelite', name: 'client', version: runeLiteVersion
+
+	testImplementation 'junit:junit:4.13.2'
+	testImplementation group: 'net.runelite', name: 'client', version: runeLiteVersion
+	testImplementation group: 'net.runelite', name: 'jshell', version: runeLiteVersion
+}
+
+group = 'com.serpentsrequiem'
+version = '1.0.0'
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release.set(11)
+}
+
+test {
+	useJUnit()
+}
+
+tasks.register('run', JavaExec) {
+	description = "Starts RuneLite with Serpent's Requiem loaded"
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.serpentsrequiem.SerpentsRequiemLauncher'
+	jvmArgs '-ea'
+	args '--developer-mode'
+	// -PtestHome=<dir> runs against a throwaway RuneLite profile
+	if (project.hasProperty('testHome')) {
+		systemProperty 'user.home', project.property('testHome')
+	}
+}
+
+tasks.register('printCp') {
+	def cp = sourceSets.test.runtimeClasspath
+	doLast { println cp.asPath }
+}
